@@ -562,67 +562,201 @@ for (let i = 0; i < TILE_COUNT; i++) {
   tiles.push(t);
 }
 
+// ---------- Texturas e peças leves ----------
+// Props são mesclados em uma única malha (poucas chamadas de desenho = sem travar)
+function canvasTex(w, h, draw, rx, ry) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rx || 1, ry || 1);
+  return t;
+}
+function hexCss(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
+
+// Prédios: parede colorida com janelas acesas e apagadas (2x2 por ladrilho)
+const WALL_COLORS = [0x1b8f3a, 0xc62828, 0x1e56c8, 0xf0f0f0];
+const WALL_LIT = [[1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0]];
+const wallMats = WALL_COLORS.map((col, k) => {
+  const tex = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = hexCss(col); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) {
+      const x = (i % 2) * 64 + 10, y = ((i / 2) | 0) * 64 + 10;
+      g.fillStyle = '#f4f4f4'; g.fillRect(x, y, 44, 46);
+      g.fillStyle = WALL_LIT[k][i] ? '#ffc65a' : '#1c2646'; g.fillRect(x + 3, y + 3, 38, 40);
+      g.fillStyle = '#f4f4f4'; g.fillRect(x + 20, y + 3, 4, 40); g.fillRect(x + 3, y + 21, 38, 4);
+    }
+  });
+  return new THREE.MeshLambertMaterial({ map: tex });
+});
+const BLD_H = [8, 12, 16];
+const bldGeos = {};
+function bldGeo(h) {
+  if (!bldGeos[h]) {
+    const g = new THREE.BoxGeometry(1, 1, 1);
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * h / 4);
+    bldGeos[h] = { g, e: new THREE.EdgesGeometry(g) };
+  }
+  return bldGeos[h];
+}
+const awningMat = new THREE.MeshLambertMaterial({
+  map: canvasTex(8, 80, g => { for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#d62828'; g.fillRect(0, i * 8, 8, 8); } })
+});
+const lightsMat = new THREE.MeshBasicMaterial({
+  map: canvasTex(64, 16, g => {
+    g.fillStyle = '#222'; g.fillRect(0, 0, 64, 16);
+    ['#ff3b3b', '#ffd21f', '#3bd65a', '#3b8bff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 16 + 4, 3, 8, 10); });
+  }, 5, 1)
+});
+const awningGeo = new THREE.BoxGeometry(1.1, 0.22, 5.4);
+const lightsGeo = new THREE.BoxGeometry(0.12, 0.16, 5.4);
+
 const buildings = [];
 function resizeBuilding(b) {
-  const h = 6 + Math.random() * 12;
-  b.scale.set(4, h, 6);
-  b.position.set(b.userData.side * 11, h / 2, b.position.z);
+  const h = BLD_H[(Math.random() * BLD_H.length) | 0];
+  const body = b.userData.body, bg = bldGeo(h);
+  body.geometry = bg.g; body.children[0].geometry = bg.e;
+  body.scale.set(4, h, 6); body.position.y = h / 2;
 }
 for (const side of [-1, 1]) {
   for (let i = 0; i < BLD_COUNT; i++) {
-    const b = box(1, 1, 1, [0x1b8f3a, 0xc62828, 0xf5f5f5][i % 3]);
-    b.userData.side = side;
-    b.position.z = -i * BLD_SPACING;
+    const b = new THREE.Group();
+    const body = new THREE.Mesh(bldGeo(8).g, wallMats[(i + (side > 0 ? 2 : 0)) % 4]);
+    body.add(new THREE.LineSegments(bldGeo(8).e, outlineMat));
+    b.add(body); b.userData.body = body; b.userData.side = side;
+    const aw = new THREE.Mesh(awningGeo, awningMat); aw.position.set(-side * 2.55, 2.4, 0); b.add(aw);
+    const li = new THREE.Mesh(lightsGeo, lightsMat); li.position.set(-side * 2.1, 2.75, 0); b.add(li);
+    b.position.set(side * 11, 0, -i * BLD_SPACING);
     resizeBuilding(b);
     scene.add(b);
     buildings.push(b);
   }
 }
 
-// Bonecos de neve e árvores de Natal fora da pista
-function makeSnowman() {
-  const g = new THREE.Group();
-  const b1 = box(0.9, 0.9, 0.9, 0xffffff); b1.position.y = 0.45; g.add(b1);
-  const b2 = box(0.7, 0.7, 0.7, 0xffffff); b2.position.y = 1.15; g.add(b2);
-  const b3 = box(0.5, 0.5, 0.5, 0xffffff); b3.position.y = 1.65; g.add(b3);
-  const scarf = box(0.56, 0.12, 0.56, 0xd62828); scarf.position.y = 1.36; g.add(scarf);
-  const brim = box(0.62, 0.1, 0.62, 0x111111); brim.position.y = 1.93; g.add(brim);
-  const hat = box(0.38, 0.42, 0.38, 0x111111); hat.position.y = 2.17; g.add(hat);
-  const nose = box(0.12, 0.12, 0.28, 0xff7a00); nose.position.set(0, 1.62, 0.34); g.add(nose);
-  [-0.12, 0.12].forEach(x => {
-    const eye = box(0.07, 0.07, 0.04, 0x111111);
-    eye.position.set(x, 1.74, 0.27);
-    g.add(eye);
+// Une várias caixas/cones em uma só malha com cor por vértice
+const propMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+function P(w, h, d, c, x, y, z) { return { w, h, d, c, x, y, z }; }
+function Cn(r, h, c, x, y, z) { return { cone: 1, r, h, c, x, y, z }; }
+function buildProp(parts, outline) {
+  const pos = [], nor = [], col = [], edg = [], tmp = new THREE.Color();
+  parts.forEach(p => {
+    const g = p.cone ? new THREE.ConeGeometry(p.r, p.h, 8) : new THREE.BoxGeometry(p.w, p.h, p.d);
+    g.translate(p.x || 0, p.y || 0, p.z || 0);
+    const ng = g.toNonIndexed();
+    const pa = ng.attributes.position.array, na = ng.attributes.normal.array;
+    tmp.set(p.c);
+    for (let i = 0; i < pa.length; i++) { pos.push(pa[i]); nor.push(na[i]); }
+    for (let i = 0; i < pa.length / 3; i++) col.push(tmp.r, tmp.g, tmp.b);
+    if (outline) { const ea = new THREE.EdgesGeometry(g).attributes.position.array; for (let i = 0; i < ea.length; i++) edg.push(ea[i]); }
   });
-  return g;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  let eg = null;
+  if (outline) { eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(edg, 3)); }
+  return { geo, eg };
+}
+const PROP_DEFS = {
+  snowman: () => [
+    P(0.9, 0.9, 0.9, 0xffffff, 0, 0.45, 0), P(0.7, 0.7, 0.7, 0xffffff, 0, 1.15, 0), P(0.5, 0.5, 0.5, 0xffffff, 0, 1.65, 0),
+    P(0.56, 0.12, 0.56, 0xd62828, 0, 1.36, 0), P(0.62, 0.1, 0.62, 0x111111, 0, 1.93, 0), P(0.38, 0.42, 0.38, 0x111111, 0, 2.17, 0),
+    P(0.12, 0.12, 0.28, 0xff7a00, 0, 1.62, 0.34), P(0.07, 0.07, 0.04, 0x111111, -0.12, 1.74, 0.27), P(0.07, 0.07, 0.04, 0x111111, 0.12, 1.74, 0.27),
+    P(0.1, 0.1, 0.04, 0x111111, 0, 1.2, 0.36), P(0.1, 0.1, 0.04, 0x111111, 0, 0.9, 0.36),
+    P(0.7, 0.07, 0.07, 0x6b4226, -0.75, 1.35, 0), P(0.7, 0.07, 0.07, 0x6b4226, 0.75, 1.35, 0)
+  ],
+  tree: () => [
+    P(0.35, 0.8, 0.35, 0x6b4226, 0, 0.4, 0),
+    Cn(2.2, 1.1, 0x1f8a3c, 0, 1.35, 0), Cn(1.7, 1.0, 0x23a047, 0, 2.05, 0), Cn(1.2, 0.9, 0x1f8a3c, 0, 2.7, 0),
+    P(0.35, 0.35, 0.35, 0xffd21f, 0, 3.4, 0),
+    P(0.2, 0.2, 0.2, 0xff3b3b, 1.7, 1.0, 0.6), P(0.2, 0.2, 0.2, 0x3b8bff, -1.6, 1.0, -0.7), P(0.2, 0.2, 0.2, 0xffd21f, 0.5, 1.0, -1.75),
+    P(0.2, 0.2, 0.2, 0xffd21f, 1.2, 1.8, 0.45), P(0.2, 0.2, 0.2, 0xff3b3b, -0.9, 1.8, 0.95), P(0.2, 0.2, 0.2, 0x3b8bff, -0.2, 1.8, -1.2),
+    P(0.18, 0.18, 0.18, 0xff3b3b, -0.95, 2.4, 0.3), P(0.18, 0.18, 0.18, 0xffd21f, 0.7, 2.4, -0.6)
+  ],
+  gift: () => [
+    P(0.8, 0.6, 0.8, 0xd62828, 0, 0.3, 0), P(0.84, 0.62, 0.14, 0xffd21f, 0, 0.3, 0), P(0.14, 0.62, 0.84, 0xffd21f, 0, 0.3, 0), P(0.22, 0.2, 0.22, 0xffd21f, 0, 0.72, 0),
+    P(0.55, 0.45, 0.55, 0x1e56c8, 0.85, 0.225, 0.3), P(0.59, 0.1, 0.59, 0xffffff, 0.85, 0.3, 0.3)
+  ],
+  gift2: () => [
+    P(0.9, 0.7, 0.9, 0x1e56c8, 0, 0.35, 0), P(0.94, 0.72, 0.14, 0xffffff, 0, 0.35, 0), P(0.14, 0.72, 0.94, 0xffffff, 0, 0.35, 0), P(0.22, 0.2, 0.22, 0xffffff, 0, 0.82, 0),
+    P(0.55, 0.45, 0.55, 0x1b8f3a, -0.85, 0.225, 0.2), P(0.59, 0.1, 0.59, 0xffd21f, -0.85, 0.3, 0.2)
+  ],
+  cane: () => {
+    const a = [];
+    for (let k = 0; k < 6; k++) a.push(P(0.18, 0.3, 0.18, k % 2 ? 0xffffff : 0xd62828, 0, 0.15 + 0.3 * k, 0));
+    a.push(P(0.18, 0.18, 0.18, 0xd62828, 0, 1.89, 0), P(0.18, 0.18, 0.18, 0xffffff, 0.18, 1.95, 0), P(0.18, 0.18, 0.18, 0xd62828, 0.36, 1.89, 0), P(0.18, 0.2, 0.18, 0xffffff, 0.36, 1.7, 0));
+    return a;
+  },
+  reindeer: () => [
+    P(1.1, 0.6, 0.5, 0x8a5a2b, 0, 1.0, 0), P(0.15, 0.7, 0.15, 0x6b4226, -0.4, 0.35, -0.18), P(0.15, 0.7, 0.15, 0x6b4226, -0.4, 0.35, 0.18),
+    P(0.15, 0.7, 0.15, 0x6b4226, 0.4, 0.35, -0.18), P(0.15, 0.7, 0.15, 0x6b4226, 0.4, 0.35, 0.18),
+    P(0.25, 0.55, 0.25, 0x8a5a2b, 0.6, 1.45, 0), P(0.4, 0.3, 0.3, 0x8a5a2b, 0.8, 1.8, 0), P(0.12, 0.12, 0.12, 0xff2020, 1.05, 1.78, 0),
+    P(0.06, 0.45, 0.06, 0x4a2f17, 0.7, 2.2, -0.1), P(0.06, 0.45, 0.06, 0x4a2f17, 0.7, 2.2, 0.1), P(0.3, 0.06, 0.06, 0x4a2f17, 0.7, 2.4, 0.1),
+    P(0.2, 0.2, 0.2, 0xffffff, -0.6, 1.1, 0), P(0.5, 0.12, 0.52, 0xd62828, 0.5, 1.3, 0)
+  ],
+  lamp: () => [
+    P(0.3, 0.2, 0.3, 0x2b2b2b, 0, 0.1, 0), P(0.14, 3.2, 0.14, 0x2b2b2b, 0, 1.7, 0), P(1.0, 0.1, 0.1, 0x2b2b2b, -0.45, 3.25, 0),
+    P(0.5, 0.28, 0.5, 0xffe9a0, -0.9, 3.12, 0), P(0.6, 0.06, 0.6, 0x2b2b2b, -0.9, 3.3, 0),
+    P(0.14, 0.14, 0.14, 0xd62828, 0, 2.2, 0.12), P(0.14, 0.14, 0.14, 0x1b8f3a, 0, 2.0, 0.12)
+  ],
+  fence: () => {
+    const a = [P(0.08, 0.1, 12, 0xb08a5a, 0, 0.7, 0), P(0.08, 0.1, 12, 0xb08a5a, 0, 0.4, 0)];
+    for (let k = 0; k < 7; k++) a.push(P(0.16, 0.9, 0.16, 0x8b6b43, 0, 0.45, -6 + 2 * k));
+    return a;
+  },
+  sleigh: () => [
+    P(2.4, 0.7, 1.1, 0xc62828, 0, 0, 0), P(2.7, 0.1, 0.1, 0xffd21f, 0, -0.5, -0.45), P(2.7, 0.1, 0.1, 0xffd21f, 0, -0.5, 0.45),
+    P(0.7, 0.8, 0.6, 0xd62828, -0.3, 0.75, 0), P(0.4, 0.4, 0.4, 0xf0c08a, -0.3, 1.3, 0), P(0.46, 0.3, 0.46, 0xd62828, -0.3, 1.6, 0), P(0.18, 0.18, 0.18, 0xffffff, -0.3, 1.85, 0),
+    P(0.9, 0.8, 0.8, 0x8b5a2b, -0.95, 0.75, 0),
+    P(1.0, 0.5, 0.4, 0x8a5a2b, 2.6, 0, 0), P(0.3, 0.3, 0.3, 0x8a5a2b, 3.25, 0.4, 0), P(0.12, 0.12, 0.12, 0xff2020, 3.45, 0.4, 0),
+    P(1.0, 0.5, 0.4, 0x8a5a2b, 4.6, 0, 0), P(0.3, 0.3, 0.3, 0x8a5a2b, 5.25, 0.4, 0), P(0.12, 0.12, 0.12, 0xff2020, 5.45, 0.4, 0),
+    P(2.2, 0.04, 0.04, 0x333333, 1.4, 0.1, 0), P(2.0, 0.04, 0.04, 0x333333, 3.6, 0.1, 0)
+  ]
+};
+const propCache = {};
+function makeProp(type) {
+  if (!propCache[type]) propCache[type] = buildProp(PROP_DEFS[type](), type !== 'fence' && type !== 'lamp');
+  const c = propCache[type];
+  const m = new THREE.Mesh(c.geo, propMat);
+  if (c.eg) m.add(new THREE.LineSegments(c.eg, outlineMat));
+  return m;
 }
 
-function makeTree() {
-  const g = new THREE.Group();
-  const trunk = box(0.35, 0.8, 0.35, 0x6b4226); trunk.position.y = 0.4; g.add(trunk);
-  [[2.2, 1.1, 1.35], [1.7, 1.0, 2.05], [1.2, 0.9, 2.7]].forEach(([r, h, y]) => {
-    const geo = new THREE.ConeGeometry(r, h, 8);
-    const c = new THREE.Mesh(geo, getMat(0x1f8a3c));
-    c.position.y = y;
-    c.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), outlineMat));
-    g.add(c);
-  });
-  const star = box(0.35, 0.35, 0.35, 0xffd21f); star.position.y = 3.4; g.add(star);
-  g.scale.setScalar(0.6);
-  return g;
-}
-
+// Fora da pista: enfeites, postes e cerca (reciclados conforme o mundo anda)
 const decor = [];
-const DEC_COUNT = 6, DEC_SPACING = 7;
-for (const side of [-1, 1]) {
-  for (let i = 0; i < DEC_COUNT; i++) {
-    const isTree = Math.random() < 0.5;
-    const d = isTree ? makeTree() : makeSnowman();
-    d.position.set(side * (isTree ? 7.6 : 6.6), 0, -i * DEC_SPACING);
-    scene.add(d);
-    decor.push(d);
+function addRing(type, side, count, spacing, x, z0, opts) {
+  opts = opts || {};
+  for (let i = 0; i < count; i++) {
+    const m = makeProp(typeof type === 'function' ? type(i, side) : type);
+    m.position.set(side * x, 0, z0 - i * spacing);
+    if (opts.scale) m.scale.setScalar(opts.scale);
+    if (opts.flip && side < 0) m.rotation.y = Math.PI;
+    m.userData.span = count * spacing;
+    scene.add(m);
+    decor.push(m);
   }
 }
+const DEC_COUNT = 15, DEC_SPACING = 7;
+const DEC_PATTERN = [['tree', 7.3, 0.6], ['snowman', 6.4, 1], ['gift', 6.0, 1], ['tree', 7.3, 0.6], ['cane', 5.9, 1.2], ['reindeer', 6.6, 1], ['snowman', 6.4, 1]];
+for (const side of [-1, 1]) {
+  for (let i = 0; i < DEC_COUNT; i++) {
+    const [type, x, sc] = DEC_PATTERN[(i + (side > 0 ? 3 : 0)) % DEC_PATTERN.length];
+    const m = makeProp(type === 'gift' && i % 2 ? 'gift2' : type);
+    m.position.set(side * (x + (i % 3) * 0.25), 0, -i * DEC_SPACING - (i % 2) * 1.2);
+    m.scale.setScalar(sc);
+    if (type === 'reindeer') m.rotation.y = -Math.PI / 2;
+    m.userData.span = DEC_COUNT * DEC_SPACING;
+    scene.add(m);
+    decor.push(m);
+  }
+  addRing('lamp', side, 8, 14, 5.5, 4, { flip: side > 0 ? false : true });
+  addRing('fence', side, 9, 12, 4.9, 0);
+}
+// Papai Noel passando no céu
+const sleigh = makeProp('sleigh');
+sleigh.position.set(-70, 17, -50);
+scene.add(sleigh);
 
 // ---------- Moedas e obstáculos ----------
 const coinGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.1, 18);
@@ -2105,8 +2239,10 @@ function update(dt) {
   });
   decor.forEach(d => {
     d.position.z += speed * dt;
-    if (d.position.z > 18) d.position.z -= DEC_COUNT * DEC_SPACING;
+    if (d.position.z > 18) d.position.z -= d.userData.span;
   });
+  sleigh.position.x += 5 * dt; if (sleigh.position.x > 70) sleigh.position.x = -70;
+  sleigh.position.y = 17 + Math.sin(performance.now() * 0.0015) * 0.8;
   for (let i = entities.length - 1; i >= 0; i--) {
     const e = entities[i];
     if (e.rush && !e.stopped && speed > 0) {
