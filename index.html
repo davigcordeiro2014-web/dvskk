@@ -312,6 +312,113 @@
     #overlay.menu.auth::before, #overlay.menu.auth::after, #overlay.menu.auth .menu-top::before { animation: none !important; }
   }
 </style>
+
+<style id="home-menu">
+  /* ===== Menu inicial: Natal, com os botões em duas fileiras ===== */
+  .hm-lights {
+    position: fixed; z-index: 3; top: 0; left: 0; right: 0; height: 44px; pointer-events: none;
+    background:
+      radial-gradient(circle at 15px 22px, #ff4d4d 0 6px, rgba(255,77,77,.35) 7px 10px, transparent 11px) 0 0 / 120px 44px repeat-x,
+      radial-gradient(circle at 45px 30px, #ffd21f 0 6px, rgba(255,210,31,.35) 7px 10px, transparent 11px) 0 0 / 120px 44px repeat-x,
+      radial-gradient(circle at 75px 22px, #3ddc68 0 6px, rgba(61,220,104,.35) 7px 10px, transparent 11px) 0 0 / 120px 44px repeat-x,
+      radial-gradient(circle at 105px 30px, #4db8ff 0 6px, rgba(77,184,255,.35) 7px 10px, transparent 11px) 0 0 / 120px 44px repeat-x,
+      linear-gradient(#10281a, #10281a) 0 10px / 100% 3px no-repeat;
+    animation: xmTwinkle 1.5s ease-in-out infinite alternate;
+  }
+  .hm-snow {
+    position: fixed; z-index: 1; left: 0; right: 0; top: -100%; height: 200%; pointer-events: none;
+    background-image:
+      radial-gradient(3px 3px at 20px 30px, #fff 60%, transparent 62%),
+      radial-gradient(2px 2px at 90px 80px, #fff 60%, transparent 62%),
+      radial-gradient(3px 3px at 150px 20px, #fff 60%, transparent 62%),
+      radial-gradient(2px 2px at 60px 140px, #fff 60%, transparent 62%),
+      radial-gradient(2px 2px at 200px 110px, #fff 60%, transparent 62%);
+    background-size: 240px 180px; opacity: .5; animation: xmSnow 18s linear infinite;
+  }
+  #overlay.menu .hm-top, #overlay.menu .hm-card { position: relative; z-index: 2; }
+  #overlay.menu .hm-top { padding-top: 22px; }
+  #overlay.menu .hm-top h1 {
+    display: table; margin: 0 auto; font-size: 66px; font-weight: 900; letter-spacing: .1em;
+    background: linear-gradient(180deg, #fff7c2 0%, #ffd21f 52%, #ff9d00 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 1px rgba(120,60,0,.55); text-shadow: none;
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,.55));
+  }
+  #overlay.menu .hm-sub {
+    display: table; margin: 6px auto 0; padding: 5px 20px; border-radius: 999px;
+    font-size: 17px; font-weight: 800; letter-spacing: .08em; text-shadow: 0 2px 6px rgba(0,0,0,.5);
+    background: linear-gradient(180deg, #d32f2f, #8f1d1d); border: 2px solid #ffd21f;
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+  }
+  #overlay.menu .hm-sub::before { content: "❄ "; color: #bfe8ff; }
+  #overlay.menu .hm-sub::after { content: " ❄"; color: #bfe8ff; }
+
+  #overlay.menu .hm-card {
+    width: 100%; max-width: 380px; margin: 0 auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    background: linear-gradient(180deg, rgba(12,38,24,.78), rgba(10,24,16,.88));
+    border: 3px solid #ffd21f; border-radius: 24px;
+    box-shadow: 0 0 0 4px rgba(255,210,31,.22), 0 18px 40px rgba(0,0,0,.5), inset 0 0 26px rgba(255,210,31,.10);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .hm-player {
+    display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left;
+    padding: 6px 12px 6px 6px; border-radius: 999px; background: rgba(0,0,0,.35);
+  }
+  .hm-avatar {
+    flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 19px;
+    background: linear-gradient(180deg, #d32f2f, #8f1d1d); border: 2px solid #ffd21f;
+  }
+  .hm-name { flex: 1; min-width: 0; font-size: 18px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm-badge {
+    flex: none; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    background: rgba(255,210,31,.18); border: 1px solid rgba(255,210,31,.6); color: #ffe27a;
+  }
+  .hm-play {
+    position: relative; overflow: hidden; width: 100%; padding: 16px 20px; cursor: pointer;
+    font: inherit; font-size: 26px; font-weight: 900; letter-spacing: .05em; color: #fff;
+    border: 3px solid #ffd21f; border-radius: 18px; text-shadow: 0 2px 0 rgba(0,0,0,.3);
+    background: linear-gradient(180deg, #2fb552 0%, #1b8f3a 55%, #14702c 100%);
+    box-shadow: 0 6px 0 #0c4a1b, 0 14px 24px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.35);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .hm-play::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 36%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.38), transparent);
+    transform: skewX(-20deg); animation: hmShine 3.6s ease-in-out infinite;
+  }
+  @keyframes hmShine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+  .hm-play:active { transform: translateY(5px); box-shadow: 0 1px 0 #0c4a1b, 0 6px 12px rgba(0,0,0,.4), inset 0 2px 0 rgba(255,255,255,.35); }
+  .hm-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .hm-tile {
+    min-width: 0; min-height: 78px; padding: 10px 2px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+    font: inherit; color: #fff; border: 2px solid rgba(255,210,31,.55); border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+    box-shadow: 0 4px 0 rgba(0,0,0,.35);
+    transition: transform .08s ease, box-shadow .08s ease, background .15s ease;
+  }
+  .hm-tile .ic { font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+  .hm-tile .lb { max-width: 100%; font-size: clamp(10.5px, 3vw, 13px); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  .hm-tile.danger { border-color: rgba(255,130,130,.6); background: linear-gradient(180deg, rgba(198,40,40,.45), rgba(120,20,20,.25)); }
+  @media (hover: hover) {
+    .hm-tile:hover { background: linear-gradient(180deg, rgba(255,210,31,.28), rgba(255,210,31,.08)); }
+    .hm-tile.danger:hover { background: linear-gradient(180deg, rgba(220,50,50,.6), rgba(140,30,30,.35)); }
+  }
+  .hm-play:focus-visible, .hm-tile:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  @media (max-height: 640px) {
+    #overlay.menu .hm-top { padding-top: 8px; }
+    #overlay.menu .hm-top h1 { font-size: 48px; }
+    .hm-play { padding: 12px 16px; font-size: 22px; }
+    .hm-tile { min-height: 64px; padding: 6px 2px; }
+    .hm-tile .ic { font-size: 24px; }
+    #overlay.menu .hm-card { gap: 9px; padding: 11px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hm-lights, .hm-snow, .hm-play::after { animation: none !important; }
+  }
+</style>
 </head>
 <body>
 <div id="hud"><div class="tbox">⏱ <span id="timer">00:00.00</span></div><div class="coin">● <span id="coins">0</span></div></div>
@@ -1606,19 +1713,25 @@ function showStart() { rankClear();
 
   overlay.classList.remove('auth');
   panel.innerHTML = `
-    <div class="menu-top">
+    <div class="hm-lights"></div><div class="hm-snow"></div>
+    <div class="menu-top hm-top">
       <h1>DVSKK</h1>
-      <h2>Corrida de Natal</h2>
+      <h2 class="hm-sub">Corrida de Natal</h2>
     </div>
-    <div class="menu-bottom">
-      <p class="acc-name">👤 ${escapeHtml(guest ? 'Convidado' : profile.username)}</p>
-      <div class="menu-actions">
-        <button class="menu-btn" id="btn-play">▶ Jogar</button>
-        <button class="menu-btn ghost" id="btn-friends">🚪 Salas</button>
-        <button class="menu-btn ghost" id="btn-chars">🎅 Personagens</button>
-        <button class="menu-btn ghost" id="btn-codes">🔑 Códigos</button><button class="menu-btn ghost" id="btn-rank">🏆 Ranking</button>
-        <button class="menu-btn ghost" id="btn-config">⚙ Configurações</button>
-        <button class="menu-btn ghost" id="btn-logout">Sair da conta</button>
+    <div class="menu-bottom hm-card">
+      <div class="hm-player">
+        <span class="hm-avatar">${guest ? '👤' : '🎅'}</span>
+        <span class="hm-name">${escapeHtml(guest ? 'Convidado' : profile.username)}</span>
+        <span class="hm-badge">${guest ? 'Visitante' : 'Conta'}</span>
+      </div>
+      <button class="hm-play" id="btn-play">▶ Jogar</button>
+      <div class="hm-grid">
+        <button class="hm-tile" id="btn-friends"><span class="ic">🚪</span><span class="lb">Salas</span></button>
+        <button class="hm-tile" id="btn-chars"><span class="ic">🎅</span><span class="lb">Personagens</span></button>
+        <button class="hm-tile" id="btn-codes"><span class="ic">🔑</span><span class="lb">Códigos</span></button>
+        <button class="hm-tile" id="btn-rank"><span class="ic">🏆</span><span class="lb">Ranking</span></button>
+        <button class="hm-tile" id="btn-config"><span class="ic">⚙</span><span class="lb">Ajustes</span></button>
+        <button class="hm-tile danger" id="btn-logout"><span class="ic">↩</span><span class="lb">Sair</span></button>
       </div>
     </div>`;
   document.getElementById('btn-play').addEventListener('click', e => { e.stopPropagation(); start(); });
